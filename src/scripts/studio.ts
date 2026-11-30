@@ -3414,6 +3414,21 @@ async function pruneUnusedAssets() {
   droppedAssets = [];
   renderAssets();
 }
+/** Bài đã có trên GitHub mà tiêu đề đổi: tên folder (hoặc tên file với bài lẻ) đi theo slug của tiêu đề mới. */
+function titleRename(path: string): { path: string; bundled: boolean } | undefined {
+  const slug = slugify(title.value);
+  if (!slug) return undefined;
+  // Chỉ đổi khi tiêu đề bị sửa trong Studio; bài cũ có folder khác tiêu đề vẫn giữ URL khi chỉ sửa nội dung.
+  const originalTitle = parsePost(originalSource).fields.title;
+  if (typeof originalTitle === 'string' && slugify(originalTitle) === slug) return undefined;
+  const bundled = path.endsWith('/index.md');
+  const base = bundled ? parentOf(path) : path;
+  const current = leafName(base).replace(/\.md$/, '');
+  if (current === slug || slugify(current) === slug) return undefined;
+  const parent = parentOf(base);
+  if (!parent.startsWith(postRoot)) return undefined;
+  return { path: bundled ? `${parent}/${slug}/index.md` : `${parent}/${slug}.md`, bundled };
+}
 async function publish() {
   if (studio.inert) return;
   studio.inert = true;
@@ -3434,25 +3449,51 @@ async function publish() {
     await settleDraft(10_000);
     setStatus('Đang kiểm tra tệp đính kèm trước khi Publish…');
     await pruneUnusedAssets();
-    const filePath = currentPath();
-    if (!openFile && remoteBlobs.some((item) => item.path.startsWith(`${articleDirectory()}/`))) {
+    const previousPath = currentPath();
+    const rename = openFile ? titleRename(openFile.path) : undefined;
+    const filePath = rename?.path ?? previousPath;
+    const targetDirectory = parentOf(filePath);
+    if (rename) {
+      const clash = (path: string) =>
+        path.toLowerCase() === filePath.toLowerCase() ||
+        (rename.bundled && path.toLowerCase().startsWith(`${targetDirectory.toLowerCase()}/`));
+      if ([...remoteBlobs, ...localOnly].some((item) => clash(item.path)))
+        return setStatus(
+          `GitHub đã có ${relPath(rename.bundled ? targetDirectory : filePath)}; đổi tiêu đề khác để không ghi đè bài khác.`,
+          'error',
+        );
+    } else if (!openFile && remoteBlobs.some((item) => item.path.startsWith(`${articleDirectory()}/`))) {
       return setStatus(
         `GitHub đã có ${relPath(articleDirectory())}; đổi tiêu đề hoặc folder để không ghi đè bài khác.`,
         'error',
       );
     }
-    setStatus('Đang tạo commit…');
+    const oldDirectory = parentOf(previousPath);
+    const moves =
+      rename?.bundled
+        ? remoteBlobs
+            .filter((item) => item.path.startsWith(`${oldDirectory}/`) && item.path !== previousPath)
+            .flatMap((item) => [
+              { path: item.path, sha: null },
+              { path: `${targetDirectory}${item.path.slice(oldDirectory.length)}`, sha: item.sha },
+            ])
+        : [];
+    setStatus(rename ? `Đang tạo commit (đổi ${relPath(previousPath)} → ${relPath(filePath)})…` : 'Đang tạo commit…');
     const commit = await publishArticle(api, {
       path: filePath,
+      previousPath,
+      moves,
       source: composePost(),
       expectedSha: openFile?.sha,
       branch: repo.branch,
-      message: `content: ${openFile ? 'sửa' : 'thêm'} "${title.value.trim()}"`,
+      message: `content: ${openFile ? 'sửa' : 'thêm'} "${title.value.trim()}"${
+        rename ? ` (đổi ${leafName(rename.bundled ? oldDirectory : previousPath)} → ${leafName(rename.bundled ? targetDirectory : filePath)})` : ''
+      }`,
       blobs: await Promise.all(
         assets
           .filter((asset) => !asset.remote)
           .map(async (asset) => ({
-            path: `${articleDirectory()}/${asset.name}`,
+            path: `${targetDirectory}/${asset.name}`,
             content: encodeBinary(new Uint8Array(await asset.file.arrayBuffer())),
           })),
       ),
