@@ -1,7 +1,7 @@
 ---
 {
   title: Broken Buffalo Wings,
-  date: 2026-11-24,
+  date: 2026-11-28,
   ctf: Dreamhack,
   category: web,
   difficulty: Silver 2,
