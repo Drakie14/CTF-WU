@@ -35,7 +35,7 @@ REDIS_URL = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379")
 Tại `init.py`, FLAG được lấy từ sever [Redis](https://viblo.asia/p/tim-hieu-ve-redis-LzD5dXEW5jY) ở url `redis://127.0.0.1:6379`. Thấy có hàm [hset](https://redis.io/docs/latest/commands/hset/) để lấy key là string `"flags"`, field là chuỗi text 8 byte chuyển thành 16 kí tự hex để lưu giá trị của field là flag
 ![2-image.png](./2-image.png)
 # Filter bypass
-Ta sẽ dùng payload từ [PayloadsAllTheThings](https://github.com/Drakie14/Challenges/blob/main/WannaGame%20Freshman%202026/tiu.zip) để bypass filter của challenge
+Ta sẽ dùng payload từ [PayloadsAllTheThings](https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/Server%20Side%20Request%20Forgery) để bypass filter của challenge
 ```python
 BLOCKED = ("localhost", "0.0.0.0", "::1", "127.", "0177.", "0x7f", "::ffff:", "0:0:0:0:0:0:0:1", "2130706433", "017700000001")
 ```
