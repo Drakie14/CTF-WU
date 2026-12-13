@@ -11,7 +11,7 @@ import { ctfFromFolder } from '../studio.ts';
  *   posts/<slug>/index.md           → slug = <slug>, không có CTF
  *   posts/<ctf>/<slug>/index.md     → slug = <slug>, CTF = <ctf>
  *   posts/<ctf>/<slug>.md           → slug = <slug>, CTF = <ctf>
- * Với cấu trúc lồng sâu hơn, dùng cùng quy tắc Studio: bỏ lớp gom giải như `CTF Tournament/`.
+ * Với cấu trúc lồng sâu hơn, dùng cùng quy tắc Studio: bỏ lớp gom giải như `CTF Time/`.
  */
 export interface PathInfo {
   /** Tên file/thư mục gốc (chưa slug hóa) — dùng làm title tạm. */

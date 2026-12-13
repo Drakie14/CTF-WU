@@ -326,14 +326,14 @@ test('đổi Folder của nháp trình duyệt vẫn reload được từ URL ba
   await page.locator('[data-title]').fill('Browser draft');
   await page.locator('.cm-content').click();
   await page.keyboard.insertText('Original draft body.');
-  await page.locator('[data-folder]').fill('CTF Tournament/CSCTF 2026');
+  await page.locator('[data-folder]').fill('CTF Time/CSCTF 2026');
   await page.locator('.cm-content').click();
   await page.keyboard.press('Control+End');
   await page.keyboard.insertText('\nLatest after changing folder.');
   await expect(page).toHaveURL(/\/new\/Dreamhack\/$/);
   await page.reload();
   await expect(page.locator('[data-title]')).toHaveValue('Browser draft');
-  await expect(page.locator('[data-folder]')).toHaveValue('CTF Tournament/CSCTF 2026');
+  await expect(page.locator('[data-folder]')).toHaveValue('CTF Time/CSCTF 2026');
   await expect(page.locator('.cm-content')).toContainText('Latest after changing folder.');
 });
 

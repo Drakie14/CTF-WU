@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { studioLocal } from '../../src/integrations/studio-local';
 
 const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
-const POST = "src/content/posts/CTF Tournament/CSAW' 26 QUALS/bài một/index.md";
+const POST = "src/content/posts/CTF Time/CSAW' 26 QUALS/bài một/index.md";
 const SOURCE = '---\ntitle: Một\n---\n\nnội dung\n';
 const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/');
 
@@ -80,7 +80,7 @@ describe('studio local: GitHub API trên git của máy', () => {
     const baseTree = (await api<{ tree: { sha: string } }>(`/git/commits/${parent}`)).data.tree.sha;
     const image = await api<{ sha: string }>('/git/blobs', 'POST', { content: Buffer.from([0x89, 0x50, 0x4e, 0x47]).toString('base64'), encoding: 'base64' });
     expect(image.status).toBe(201);
-    const next = "src/content/posts/CTF Tournament/CSAW' 26 QUALS/bài hai";
+    const next = "src/content/posts/CTF Time/CSAW' 26 QUALS/bài hai";
     const tree = await api<{ sha: string }>('/git/trees', 'POST', { base_tree: baseTree, tree: [
       { path: `${next}/index.md`, mode: '100644', type: 'blob', content: 'mới\n' },
       { path: `${next}/a.png`, mode: '100644', type: 'blob', sha: image.data.sha },

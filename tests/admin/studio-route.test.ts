@@ -4,10 +4,10 @@ import { parseStudioRoute, studioPagePath, studioRouteUrl, type StudioRoute } fr
 describe('Studio URL paths', () => {
   it.each<StudioRoute>([
     { kind: 'library', folder: '' },
-    { kind: 'library', folder: 'CTF Tournament/CSCTF 2026' },
+    { kind: 'library', folder: 'CTF Time/CSCTF 2026' },
     { kind: 'new', folder: 'Giải #1/100% & thử nghiệm' },
     { kind: 'new', folder: '' },
-    { kind: 'post', path: 'CTF Tournament/CSCTF 2026/two-key-turn/index.md' },
+    { kind: 'post', path: 'CTF Time/CSCTF 2026/two-key-turn/index.md' },
     { kind: 'post', path: 'PortSwigger/XSS.md' },
   ])('round trips $kind without losing path characters', (route) => {
     const url = studioRouteUrl(route);
