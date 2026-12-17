@@ -19,6 +19,30 @@ function git(root, args, { buffer = false } = {}) {
   });
 }
 
+const sleep = (/** @type {number} */ ms) => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * Git tự tạo `.git/index.lock` khi ghi index; editor (VS Code chạy `git status`/`fetch` nền) có thể đang giữ đúng lúc ta pull.
+ * Đợi rồi thử lại. Lock còn sau ~20s mà đã cũ hơn 10 phút thì là lock sót lại do git crash: xoá rồi thử thêm lần nữa.
+ * @param {string} root @param {string[]} args
+ */
+async function gitRetryLock(root, args) {
+  const delays = [500, 1000, 2000, 4000, 8000];
+  let staleRemoved = false;
+  for (let attempt = 0; ; attempt++) {
+    try { return await git(root, args); } catch (error) {
+      if (!/index\.lock/.test(String(error instanceof Error ? error.message : error))) throw error;
+      if (attempt < delays.length) { await sleep(delays[attempt]); continue; }
+      if (staleRemoved) throw error;
+      const indexLock = resolve(root, String(await git(root, ['rev-parse', '--git-path', 'index.lock'])).trim());
+      const info = await stat(indexLock).catch(() => null);
+      if (info && Date.now() - info.mtimeMs < 10 * 60_000) throw error;
+      await rm(indexLock, { force: true });
+      staleRemoved = true;
+    }
+  }
+}
+
 /** Khoá giữa các process (dev server, endpoint Studio, service blog-sync): hai lần sync song song có thể `rm` file mà lần kia vừa pull thành tracked. @param {string} lock */
 async function acquire(lock) {
   try { await (await open(lock, 'wx')).close(); return true; } catch (error) {
@@ -61,7 +85,7 @@ export async function sync(root) {
       return { ok: false, removed: [], kept, message: `Dừng lại: ${kept.length} file local khác bản trên GitHub (chỉnh sửa chưa publish): ${kept.join(', ')}` };
     }
     for (const path of removed) await rm(join(root, path));
-    await git(root, ['pull', '--rebase', '--autostash', '-q']);
+    await gitRetryLock(root, ['pull', '--rebase', '--autostash', '-q']);
     return { ok: true, removed, kept, message: removed.length ? `Đã đồng bộ, ${removed.length} file local giống GitHub được thay bằng bản git theo dõi.` : 'Đã đồng bộ với GitHub.' };
   } catch (error) {
     const unrestored = [];
